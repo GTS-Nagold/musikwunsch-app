@@ -342,8 +342,9 @@ app.get('/api/search', requireParty, async (req, res) => {
 
   const local = localSearch(q);
 
-  // Spotify überspringen wenn genug lokale Treffer ODER Account gerade gedrosselt
-  if (local.length >= 4 || spotify.isThrottled()) {
+  // Spotify überspringen nur wenn Account gerade gedrosselt (429)
+  // Lokale Ergebnisse allein reichen nicht – Spotify hat den besseren Kontext
+  if (spotify.isThrottled()) {
     return res.json(local);
   }
 
