@@ -342,18 +342,18 @@ app.get('/api/search', requireParty, async (req, res) => {
 
   const local = localSearch(q);
 
-  // Spotify überspringen nur wenn Account gerade gedrosselt (429)
-  // Lokale Ergebnisse allein reichen nicht – Spotify hat den besseren Kontext
-  if (spotify.isThrottled()) {
-    return res.json(local);
+  // Lokale Ergebnisse reichen → nur die anzeigen (alle enriched, mit Cover)
+  if (local.length >= 5 || spotify.isThrottled()) {
+    return res.json(local.slice(0, 15));
   }
 
+  // Zu wenig lokale Treffer → Spotify als Ergänzung, oben priorisiert
   try {
     const remote = await spotify.search(q);
     // Lokale Treffer die nicht in Spotify-Ergebnissen auftauchen, hinten dranhängen
     const remoteKeys = new Set(remote.map(t => normalizeTrack(t.name)));
     const extra = local.filter(l => !remoteKeys.has(normalizeTrack(l.name)));
-    return res.json([...remote, ...extra].slice(0, 10));
+    return res.json([...remote, ...extra].slice(0, 15));
   } catch (err) {
     console.error('Suche:', err.message);
     return res.json(local); // Fallback auf lokale Ergebnisse
