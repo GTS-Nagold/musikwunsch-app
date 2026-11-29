@@ -456,12 +456,15 @@ app.post('/api/wish', requireParty, async (req, res) => {
     guestCooldowns.set(sessionId, Date.now());
     cleanupMap(guestCooldowns, COOLDOWN_MS);
 
-    // Queue-Position ermitteln: Song per URI suchen → echter Index im User-Queue
+    // Queue-Position ermitteln: bis zu 3 Versuche à 600ms (Spotify braucht einen Moment)
     let queuePosition = null;
     try {
-      const qi = await spotify.getQueueInfo();
-      const idx = qi.queue.findIndex(t => t && t.uri === trackUri);
-      queuePosition = idx >= 0 ? idx + 1 : null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await new Promise(r => setTimeout(r, 600));
+        const qi = await spotify.getQueueInfo();
+        const idx = qi.queue.findIndex(t => t && t.uri === trackUri);
+        if (idx >= 0) { queuePosition = idx + 1; break; }
+      }
     } catch {}
 
     // History loggen
